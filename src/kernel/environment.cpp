@@ -279,6 +279,11 @@ environment environment::add(declaration const & d, bool check) const {
     }
     lean_unreachable();
 }
+#ifdef __LLVM_INSTR_PROFILE_GENERATE
+extern "C" int __llvm_profile_write_file(void);
+extern "C" void __llvm_profile_set_filename(char const *);
+#endif
+
 /*
 addDeclCore (env : Environment) (maxHeartbeats : USize) (maxRecDepth : USize) (decl : @& Declaration)
   (cancelTk? : @& Option IO.CancelToken) : Except Kernel.Exception Environment
@@ -288,9 +293,17 @@ extern "C" LEAN_EXPORT object * lean_add_decl(object * env, size_t max_heartbeat
     scope_max_heartbeat s(max_heartbeat);
     scope_max_rec_depth s2(max_rec_depth);
     scope_cancel_tk s3(is_scalar(opt_cancel_tk) ? nullptr : cnstr_get(opt_cancel_tk, 0));
-    return catch_kernel_exceptions<environment>([&]() {
+    object * r = catch_kernel_exceptions<environment>([&]() {
             return environment(env).add(declaration(decl, true));
         });
+#ifdef __LLVM_INSTR_PROFILE_GENERATE
+    // Printing the error calls back into the kernel, so coverage ends at a rejection.
+    if (lean_ptr_tag(r) == 0) {
+        __llvm_profile_write_file();
+        __llvm_profile_set_filename("/dev/null");
+    }
+#endif
+    return r;
 }
 
 extern "C" LEAN_EXPORT object * lean_add_decl_without_checking(object * env, object * decl) {
