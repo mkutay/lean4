@@ -17,3 +17,9 @@ add_library(
   inductive.cpp
   trace.cpp
 )
+
+if(KERNEL_COVERAGE)
+  # Clang leaves system headers out of coverage, so treat every header except the kernel's as one.
+  target_compile_options(kernel PRIVATE -fprofile-instr-generate -fcoverage-mapping
+    --system-header-prefix= --no-system-header-prefix=kernel/)
+endif()

@@ -75,6 +75,7 @@ option(SPLIT_STACK "SPLIT_STACK" OFF)
 # When OFF we disable LLVM support
 option(LLVM "LLVM" OFF)
 option(STRIP_BINARIES "Strip produced binaries" ON)
+option(KERNEL_COVERAGE "Instrument the kernel with Clang source-based coverage" OFF)
 
 # When ON we include githash in the version string
 option(USE_GITHASH "GIT_HASH" ON)
@@ -533,6 +534,11 @@ endif()
 if(CADICAL_LIB)
   string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -lcadical")
   string(APPEND TOOLCHAIN_SHARED_LINKER_FLAGS " -lcadical")
+endif()
+
+if(KERNEL_COVERAGE)
+  string(APPEND LEANSHARED_LINKER_FLAGS " -fprofile-instr-generate")
+  string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " -fprofile-instr-generate")
 endif()
 
 string(APPEND TOOLCHAIN_STATIC_LINKER_FLAGS " ${LEAN_CXX_STDLIB}")
